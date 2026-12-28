@@ -38,13 +38,37 @@ h2:not(:first-of-type){margin-top:20px}
 .row img{width:64px;height:64px;border-radius:14px;box-shadow:0 0 0 1px rgb(0 0 0/.09)}
 .row b{display:block;font-size:19px;line-height:1.25;font-weight:650}
 .row span{display:block;color:#5a5a5a}
+.trophy{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;width:60px;height:60px;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgb(0 0 0/.08),0 6px 20px rgb(0 0 0/.16);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.trophy:active{transform:scale(.95)}
+dialog{width:min(1040px,100% - 32px);max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);margin:auto;padding:0;border:0;border-radius:24px;background:#fff;color:inherit;overflow:auto;overscroll-behavior:contain;opacity:0;transform:translateY(12px);transition:opacity .2s ease-out,transform .2s ease-out}
+dialog[open]{opacity:1;transform:none}
+@starting-style{dialog[open]{opacity:0;transform:translateY(12px)}}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+html:has(dialog[open]){overflow:hidden}
+.top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 28px;background:#fff}
+.top h2{margin:0;font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.02em;color:#141414}
+.top p{color:#5a5a5a}
+.top button{flex:none;height:44px;padding:0 18px;border:0;border-radius:14px;background:#f1f1f1;color:inherit;font:600 16px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+.awards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 20px;padding:4px 28px 32px}
+.awards img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:14px;background:#f1f1f1;box-shadow:0 0 0 1px rgb(0 0 0/.06)}
+.awards p{margin-top:12px;font-weight:600;color:#5a5a5a}
+.awards .win{color:#8a5a00}
+.awards b{display:block;font-size:19px;line-height:1.25;font-weight:650;text-wrap:balance}
+.awards span{display:block;margin-top:2px;color:#5a5a5a}
 :focus-visible{outline:3px solid #1a73e8;outline-offset:2px}
-@media(hover:hover){.contact .icon:hover{background:#e4e4e4}.contact .resume:hover{background:#333}.row:hover{background:#f4f4f4}}
+@media(hover:hover){.contact .icon:hover{background:#e4e4e4}.contact .resume:hover{background:#333}.row:hover{background:#f4f4f4}.trophy:hover{transform:scale(1.06)}.top button:hover{background:#e4e4e4}}
 @media(max-width:860px){
 main{display:block}
 .photo{position:static;height:auto;aspect-ratio:1/.92;object-position:50% 12%}
-.side{max-width:620px;padding:24px 20px 36px}
+.side{max-width:620px;padding:24px 20px 104px}
+.awards{grid-template-columns:repeat(2,minmax(0,1fr))}
 h1{font-size:38px}.intro{font-size:18px;margin-top:8px}.contact{margin:20px 0 26px}
+}
+@media(max-width:560px){
+.trophy{right:16px;bottom:calc(16px + env(safe-area-inset-bottom))}
+dialog{width:calc(100% - 16px);max-height:calc(100dvh - 16px);border-radius:20px}
+.top{padding:16px}.top h2{font-size:23px}
+.awards{grid-template-columns:1fr;gap:26px;padding:2px 16px 24px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -75,5 +99,29 @@ h1{font-size:38px}.intro{font-size:18px;margin-top:8px}.contact{margin:20px 0 26
 </ul>
 </div>
 </main>
+<button class="trophy" type="button" aria-label="See my competition results" title="See my competition results" aria-haspopup="dialog"><img src="img/trophy.webp" width="36" height="36" alt=""></button>
+<dialog aria-labelledby="awards-title">
+<div class="top"><div><h2 id="awards-title">Competitions</h2><p>4 wins and 8 placings.</p></div><button type="button">Close</button></div>
+<ul class="awards">
+<li><img src="img/awards/web26.webp" width="900" height="600" loading="lazy" alt="The Rantau UK website I built"><p class="win">Champion</p><b>WEB '26 Virtual Hackathon</b><span>The Rantau UK website I built</span></li>
+<li><img src="img/awards/umpsa.webp" width="900" height="600" loading="lazy" alt="Inside our reWatt prototype"><p class="win">Champion</p><b>UMPSA Innovation Hackathon</b><span>Inside our reWatt prototype</span></li>
+<li><img src="img/awards/technothon.webp" width="900" height="600" loading="lazy" alt="On stage with the reWatt team"><p class="win">Champion</p><b>UMTechnothon</b><span>On stage with the reWatt team</span></li>
+<li><img src="img/awards/codefest.webp" width="900" height="600" loading="lazy" alt="Pitching EzBill on stage"><p class="win">Champion</p><b>UM CodeFest</b><span>Pitching EzBill on stage</span></li>
+<li><img src="img/awards/simedarby.webp" width="900" height="600" loading="lazy" alt="Team sudo rm -rf with the prize"><p>1st Runner Up</p><b>Sime Darby Property University Hackathon</b><span>Team sudo rm -rf with the prize</span></li>
+<li><img src="img/awards/muba.webp" width="900" height="600" loading="lazy" alt="Team sudo rm -rf at the results"><p>1st Runner Up</p><b>MUBA Blockchain Hackathon</b><span>Team sudo rm -rf at the results</span></li>
+<li><img src="img/awards/kitahack.webp" width="900" height="600" loading="lazy" alt="The iSuara team with the prize"><p>1st Runner Up</p><b>Google KitaHack</b><span>The iSuara team with the prize</span></li>
+<li><img src="img/awards/makerxpreneur.webp" width="900" height="600" loading="lazy" alt="Our engraved award"><p>1st Runner Up</p><b>UM MakerXpreneur</b><span>Our engraved award</span></li>
+<li><img src="img/awards/hustle.webp" width="900" height="600" loading="lazy" alt="Showing Agent Beaver Clever"><p>2nd Runner Up</p><b>Hack The Hustle by GDGoC UM</b><span>Showing Agent Beaver Clever</span></li>
+<li><img src="img/awards/umsprouts.webp" width="900" height="600" loading="lazy" alt="Our team with the prize"><p>Top 4 Finalist</p><b>UMSprouts 6.0</b><span>Our team with the prize</span></li>
+<li><img src="img/awards/dosm.webp" width="900" height="600" loading="lazy" alt="ReefSafe, our reef dashboard"><p>4th Place</p><b>DOSM Datathon</b><span>ReefSafe, our reef dashboard</span></li>
+<li><img src="img/awards/umdac.webp" width="900" height="600" loading="lazy" alt="Our final round slides"><p>6th Place</p><b>UMDAC Datathon</b><span>Our final round slides</span></li>
+</ul>
+</dialog>
+<script>
+const box=document.querySelector('dialog');
+document.querySelector('.trophy').onclick=()=>{box.showModal();box.scrollTop=0};
+box.querySelector('button').onclick=()=>box.close();
+box.onclick=e=>{if(e.target===box)box.close()};
+</script>
 </body>
 </html>
