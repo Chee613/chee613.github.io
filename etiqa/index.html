@@ -1,0 +1,1614 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>Tan Chee Keat — Etiqa AI Engineering Loop Framework</title>
+  <link rel="icon" href="assets/logos/etiqa-icon.png" />
+  <style>
+    :root {
+      --paper: #FFFFFF;
+      --mist: #F5F5F7;
+      --ink: #111113;
+      --ink-2: #5F6368;
+      --ink-3: #8E8E93;
+      --line: #E6E6EB;
+      --gold: #FFC800;
+      --amber: #FF8A00;
+      --gold-ink: #A36B00;
+      --gold-wash: #FFF9E0;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --slide-w: 1920px;
+      --slide-h: 1080px;
+      --scale: 1;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0A0A0C;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .deck {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: var(--slide-w);
+      height: var(--slide-h);
+      transform: translate(-50%, -50%) scale(var(--scale));
+      transform-origin: center;
+      overflow: hidden;
+      background: var(--paper);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y pinch-zoom;
+    }
+
+    .track {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      will-change: transform;
+    }
+
+    .slide {
+      position: relative;
+      flex: 0 0 var(--slide-w);
+      width: var(--slide-w);
+      height: var(--slide-h);
+      background: var(--paper);
+      overflow: hidden;
+      padding: 84px 104px 72px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide.dark {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .deck img { -webkit-user-drag: none; }
+
+    /* Thin ambient progress hairline (zero buttons!) */
+    .no-anim [data-reveal] {
+      opacity: 1 !important;
+      transform: none !important;
+      animation: none !important;
+    }
+    .no-anim .lp-1[data-reveal] {
+      transform: translateX(-50%) !important;
+    }
+    .rail {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 5px;
+      background: rgba(128, 128, 128, 0.14);
+      z-index: 50;
+      pointer-events: none;
+    }
+    .rail-fill {
+      height: 100%;
+      width: 12.5%;
+      background: linear-gradient(90deg, var(--gold), var(--amber));
+      transition: width 420ms var(--ease-out);
+    }
+
+    /* ============ ANIMATION SYSTEM ============ */
+    .js [data-reveal] {
+      opacity: 0;
+      transform: translateY(38px);
+    }
+    .js [data-reveal="pop"] {
+      opacity: 0;
+      transform: scale(0.84) translateY(24px);
+    }
+    .js [data-reveal="left"] {
+      opacity: 0;
+      transform: translateX(-56px);
+    }
+    .js [data-reveal="right"] {
+      opacity: 0;
+      transform: translateX(56px);
+    }
+    .js [data-reveal="fade"] {
+      opacity: 0;
+      transform: none;
+    }
+    .js [data-reveal="cutout"] {
+      opacity: 0;
+      transform: translateY(72px) scale(0.96);
+    }
+
+    .slide.is-playing [data-reveal] {
+      animation: revealUp 760ms var(--ease-out) both;
+      animation-delay: calc(var(--i, 0) * 90ms);
+    }
+    .slide.is-playing [data-reveal="pop"] { animation-name: revealPop; }
+    .slide.is-playing [data-reveal="left"] { animation-name: revealLeft; }
+    .slide.is-playing [data-reveal="right"] { animation-name: revealRight; }
+    .slide.is-playing [data-reveal="fade"] { animation-name: revealFade; }
+    .slide.is-playing [data-reveal="cutout"] { animation-name: revealCutout; animation-duration: 900ms; }
+
+    @keyframes revealUp {
+      from { opacity: 0; transform: translateY(38px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes revealPop {
+      from { opacity: 0; transform: scale(0.84) translateY(24px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes revealLeft {
+      from { opacity: 0; transform: translateX(-56px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes revealRight {
+      from { opacity: 0; transform: translateX(56px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes revealFade {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes revealCutout {
+      from { opacity: 0; transform: translateY(72px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50%      { transform: translateY(-16px) rotate(1deg); }
+    }
+    @keyframes gentleFloatFlat {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-14px); }
+    }
+
+    /* Typography */
+    .kicker {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-ink);
+      margin-bottom: 18px;
+    }
+    .slide.dark .kicker { color: var(--gold); }
+
+    .headline {
+      font-size: 86px;
+      line-height: 1.02;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+    }
+    .slide.dark .headline { color: #FFFFFF; }
+
+    .grad-text {
+      background: linear-gradient(100deg, #FFC800 5%, #FF8A00 95%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    .blend-white {
+      mix-blend-mode: multiply;
+      display: block;
+    }
+
+    /* Pill label over photo (xchanger style) */
+    .photo-pill {
+      position: absolute;
+      left: 22px;
+      bottom: 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      border-radius: 16px;
+      background: rgba(17, 17, 19, 0.84);
+      backdrop-filter: blur(12px);
+      color: #FFFFFF;
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .photo-pill small {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--gold);
+      margin-left: 2px;
+    }
+
+    /* =====================================================================
+       SLIDE 1 — CINEMATIC COVER (UM Aerial + Gold Slash + Real Cutout!)
+       ===================================================================== */
+    .s1 {
+      padding: 0;
+      background: #0E1014;
+      color: #FFFFFF;
+    }
+    .s1-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(0.42) contrast(1.08) saturate(0.85);
+      transform: scale(1.04);
+    }
+    .s1-vignette {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(100deg, rgba(14,16,20,0.94) 0%, rgba(14,16,20,0.72) 52%, rgba(14,16,20,0.28) 100%);
+    }
+    /* Bold diagonal Etiqa gold slab behind Chee Keat's cutout (xchanger p.11 vibe) */
+    .s1-slash {
+      position: absolute;
+      right: -120px;
+      top: 0;
+      width: 820px;
+      height: 1080px;
+      background: linear-gradient(160deg, #FFD200 0%, #FF9500 100%);
+      clip-path: polygon(28% 0, 100% 0, 100% 100%, 4% 100%);
+      z-index: 2;
+    }
+    .s1-cutout-wrap {
+      position: absolute;
+      right: 90px;
+      bottom: 0;
+      width: 720px;
+      height: 980px;
+      z-index: 4;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .s1-cutout {
+      height: 98%;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.45));
+      will-change: transform;
+    }
+    .s1-content {
+      position: relative;
+      z-index: 5;
+      padding: 88px 104px;
+      width: 1120px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 20px;
+      background: rgba(255, 255, 255, 0.96);
+      padding: 12px 34px;
+      border-radius: 999px;
+      width: fit-content;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+    .brand-lockup img.eq {
+      width: auto;
+      height: 64px;
+    }
+    .s1-name {
+      font-size: 168px;
+      line-height: 0.92;
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      color: #FFFFFF;
+    }
+    .s1-name .grad-text {
+      display: block;
+    }
+    .s1-role {
+      margin-top: 34px;
+      font-size: 40px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #F5F5F7;
+    }
+    .s1-chips {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 24px;
+      font-weight: 600;
+      color: #D2D5DD;
+    }
+    .s1-chips .um-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      background: #FFFFFF;
+      color: var(--ink);
+      padding: 10px 22px;
+      border-radius: 16px;
+      font-weight: 700;
+    }
+    .s1-chips .um-chip img {
+      height: 30px;
+      width: auto;
+    }
+
+    /* =====================================================================
+       SLIDE 2 — JITRA TO UM (3D Malaysia Map + Floating Pins + Real UM Crest)
+       ===================================================================== */
+    .s2-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 60px;
+      align-items: center;
+      margin-top: 20px;
+    }
+    .s2-map-stage {
+      position: relative;
+      height: 760px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .s2-map-stage img.map {
+      width: 106%;
+      max-width: none;
+      height: auto;
+      animation: gentleFloatFlat 6s ease-in-out infinite;
+    }
+    .map-pin-tag {
+      position: absolute;
+      padding: 14px 24px;
+      border-radius: 18px;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.16);
+      white-space: nowrap;
+    }
+    .map-pin-tag.kedah {
+      left: 72px;
+      top: 108px;
+    }
+    .map-pin-tag.kl {
+      left: 248px;
+      bottom: 130px;
+      background: linear-gradient(110deg, #FFC800, #FF9500);
+      color: var(--ink);
+    }
+    .map-pin-tag small {
+      display: block;
+      font-size: 16px;
+      font-weight: 600;
+      opacity: 0.78;
+      margin-top: 2px;
+    }
+    .s2-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .s2-card {
+      background: var(--mist);
+      border-radius: 28px;
+      padding: 34px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .s2-card.highlight {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+    .s2-card-left h3 {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 6px;
+    }
+    .s2-card-left p {
+      font-size: 24px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+    .s2-card.highlight .s2-card-left p {
+      color: #C7CBD4;
+    }
+    .s2-card-val {
+      font-size: 62px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .s2-card-logo {
+      height: 54px;
+      width: auto;
+      background: #FFFFFF;
+      padding: 8px 14px;
+      border-radius: 14px;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       SLIDE 3 — 11 AWARDS (Giant 11 + 3D Trophy + 2x2 Real Photo Grid!)
+       ===================================================================== */
+    .s3-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 640px 1fr;
+      gap: 68px;
+      align-items: center;
+    }
+    .s3-hero {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 100%;
+    }
+    .s3-num {
+      font-size: 248px;
+      line-height: 0.85;
+      font-weight: 800;
+      letter-spacing: -0.06em;
+    }
+    .s3-sub {
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-top: 12px;
+      line-height: 1.15;
+    }
+    .s3-chips {
+      display: flex;
+      gap: 16px;
+      margin-top: 28px;
+      flex-wrap: wrap;
+    }
+    .pill-stat {
+      background: var(--gold-wash);
+      color: var(--ink);
+      border-radius: 18px;
+      padding: 14px 24px;
+      font-size: 24px;
+      font-weight: 800;
+    }
+    .pill-stat.dark {
+      background: var(--ink);
+      color: var(--gold);
+    }
+    .s3-trophy {
+      position: absolute;
+      right: -18px;
+      top: -12px;
+      width: 285px;
+      height: 285px;
+      object-fit: contain;
+      animation: gentleFloat 5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .s3-photos {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 24px;
+      height: 690px;
+    }
+    .photo-tile {
+      position: relative;
+      border-radius: 28px;
+      overflow: hidden;
+      background: var(--mist);
+      box-shadow: 0 22px 48px -26px rgba(17, 17, 19, 0.25);
+    }
+    .photo-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-tile.contain {
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+    }
+    .photo-tile.contain img {
+      object-fit: contain;
+      padding: 18px;
+    }
+    .logo-strip {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      margin-top: 34px;
+      padding: 18px 32px;
+      background: var(--mist);
+      border-radius: 22px;
+      width: fit-content;
+    }
+    .logo-strip img {
+      height: 38px;
+      width: auto;
+      object-fit: contain;
+    }
+    .logo-strip span {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--ink-2);
+      margin-right: 8px;
+    }
+
+    /* =====================================================================
+       SLIDE 4 — AWARD PHOTOS (tile widths follow each photo, so nothing is cropped)
+       ===================================================================== */
+    .aw-rows {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 24px;
+    }
+    .aw-row {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .aw-row .photo-tile { flex: none; border-radius: 24px; }
+    .aw-row.top .photo-tile { height: 492px; }
+    .aw-row.low .photo-tile { height: 243px; }
+    .aw-row.low .photo-pill { left: 14px; bottom: 14px; padding: 9px 16px; font-size: 20px; border-radius: 13px; }
+    .aw-row.low .photo-pill small { font-size: 16px; }
+    .aw-total { padding-left: 44px; }
+    .aw-total .val {
+      font-size: 150px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.055em;
+      white-space: nowrap;
+    }
+    .aw-total p {
+      font-size: 32px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink-2);
+      margin-top: 8px;
+    }
+
+    /* =====================================================================
+       SLIDE 5 — MEASURED ML (Big 94.93% & 28ms + Real Training Curves + YOLO)
+       ===================================================================== */
+    .s4-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 640px 1fr;
+      gap: 64px;
+      align-items: center;
+      margin-top: 26px;
+    }
+    .s4-metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 44px;
+    }
+    .big-metric .val {
+      font-size: 138px;
+      line-height: 0.9;
+      font-weight: 800;
+      letter-spacing: -0.055em;
+    }
+    .big-metric .lbl {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-top: 10px;
+    }
+    .s4-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 18px 26px;
+      border-radius: 20px;
+      background: var(--mist);
+      width: fit-content;
+    }
+    .s4-badge-row img {
+      height: 38px;
+      width: auto;
+    }
+    .s4-badge-row span {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .s4-visuals {
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+      height: 700px;
+    }
+    .s4-visuals .v-top {
+      flex: 1.05;
+      border-radius: 28px;
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 22px 48px -28px rgba(0, 0, 0, 0.16);
+    }
+    .s4-visuals .v-top img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .s4-visuals .v-bot {
+      flex: 1;
+      position: relative;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 22px 48px -26px rgba(0, 0, 0, 0.28);
+    }
+    .s4-visuals .v-bot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 45%;
+    }
+
+    /* =====================================================================
+       SLIDE 6 — XENKYC @ XENBER (Dark Cinematic + Real Tech Logos + Phone!)
+       ===================================================================== */
+    .s5-stages {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 26px;
+      margin-top: 48px;
+    }
+    .stage-card {
+      background: #1B1D24;
+      border: 1px solid #2A2E38;
+      border-radius: 28px;
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .stage-num {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+    }
+    .stage-logos {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 62px;
+    }
+    .stage-logos img {
+      height: 50px;
+      width: auto;
+      object-fit: contain;
+    }
+    .stage-logos .logo-plate {
+      background: #FFFFFF;
+      border-radius: 14px;
+      padding: 8px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 56px;
+    }
+    .stage-logos .logo-plate img {
+      height: 36px;
+      width: auto;
+    }
+    .stage-card h3 {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #FFFFFF;
+    }
+    .stage-card p {
+      font-size: 22px;
+      color: #A8ADB9;
+      font-weight: 500;
+    }
+    .s5-lower {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 56px;
+      align-items: center;
+      margin-top: 28px;
+    }
+    .s5-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+    }
+    .s5-xenlogo {
+      background: #FFFFFF;
+      padding: 12px 24px;
+      border-radius: 18px;
+      height: 66px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .s5-xenlogo img {
+      height: 36px;
+      width: auto;
+      display: block;
+    }
+    .s5-callout {
+      font-size: 46px;
+      line-height: 1.16;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #FFFFFF;
+    }
+    .s5-subtag {
+      margin-top: 22px;
+      font-size: 24px;
+      color: #9DA3B0;
+      font-weight: 500;
+    }
+    .demo-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 28px;
+      padding: 16px 28px;
+      border-radius: 18px;
+      background: linear-gradient(110deg, #FFC800, #FF9E00);
+      color: var(--ink);
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+    .demo-link small { font-size: 19px; font-weight: 600; letter-spacing: 0; }
+    .demo-link:focus-visible { outline: 4px solid #FFFFFF; outline-offset: 4px; }
+    .phone-frame {
+      position: relative;
+      border-radius: 26px;
+      padding: 10px;
+      background: #0D0E12;
+      border: 2px solid #303440;
+      box-shadow: 0 32px 72px rgba(0, 0, 0, 0.52);
+    }
+    .phone-frame img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: cover;
+      display: block;
+      border-radius: 18px;
+    }
+    .nda-note {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 17px;
+      color: #888E9C;
+      font-weight: 500;
+    }
+
+    /* =====================================================================
+       SLIDE 7 — AI ENGINEERING LOOP (3D Floating Loop Shield + Real Logos!)
+       ===================================================================== */
+    .s6-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 10px;
+    }
+    .s6-center {
+      width: 610px;
+      height: 610px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .s6-center img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      animation: gentleFloatFlat 5.5s ease-in-out infinite;
+    }
+    .loop-pill {
+      position: absolute;
+      padding: 20px 32px;
+      border-radius: 24px;
+      background: var(--mist);
+      color: var(--ink);
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      box-shadow: 0 20px 44px -22px rgba(17, 17, 19, 0.2);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .loop-pill b {
+      font-size: 20px;
+      color: var(--gold-ink);
+      font-weight: 800;
+    }
+    .loop-pill.gold {
+      background: linear-gradient(110deg, #FFC800, #FF9E00);
+      color: var(--ink);
+    }
+    .loop-pill.gold b { color: var(--ink); }
+    .loop-pill.dark {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+    .loop-pill.dark b { color: var(--gold); }
+
+    .lp-1 { top: 6px; left: 50%; transform: translateX(-50%); }
+    .lp-2 { top: 158px; right: 325px; }
+    .lp-3 { bottom: 132px; right: 350px; }
+    .lp-4 { bottom: 132px; left: 340px; }
+    .lp-5 { top: 158px; left: 300px; }
+
+    /* Fix transform clash with reveal animation on centered pill */
+    .js .lp-1[data-reveal] { transform: translateX(-50%) translateY(38px); }
+    .slide.is-playing .lp-1[data-reveal] { animation: revealCenter 760ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 90ms); }
+    @keyframes revealCenter {
+      from { opacity: 0; transform: translateX(-50%) translateY(38px); }
+      to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    .s6-proof {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-top: 12px;
+    }
+    .proof-tile {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 22px 28px;
+      border-radius: 22px;
+      background: var(--mist);
+    }
+    .proof-tile img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .proof-tile h4 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .proof-tile span {
+      font-size: 20px;
+      color: var(--ink-2);
+      font-weight: 600;
+    }
+
+    /* =====================================================================
+       SLIDE 8 — READY FOR ETIQA (Big Pillars + Real Tech Stack Bar!)
+       ===================================================================== */
+    .s7-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .s7-brands {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .s7-brands img.eq { width: auto; height: 100px; }
+
+    .s7-pillars {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+      margin: 56px 0 46px;
+    }
+    .pillar {
+      border-radius: 32px;
+      padding: 52px 44px;
+      background: var(--mist);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .pillar.gold {
+      background: linear-gradient(155deg, #FFD200 0%, #FF9900 100%);
+      color: var(--ink);
+    }
+    .pillar.dark {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+    .pillar .big {
+      font-size: 80px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 0.96;
+    }
+    .pillar .desc {
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      opacity: 0.85;
+      margin-top: 26px;
+    }
+    .stack-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 40px;
+      border-radius: 26px;
+      background: var(--mist);
+      gap: 18px;
+    }
+    .stack-bar img {
+      height: 46px;
+      width: auto;
+      object-fit: contain;
+    }
+    .stack-bar .aws-wrap {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* =====================================================================
+       SLIDE 9 — THANK YOU (Full-bleed Real Photo + Gradient Thank You!)
+       ===================================================================== */
+    .s8 {
+      padding: 0;
+      background: #0B0C10;
+      color: #FFFFFF;
+    }
+    .s8-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      filter: brightness(0.32) contrast(1.06);
+    }
+    .s8-grad {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgba(11,12,16,0.92) 0%, rgba(11,12,16,0.45) 55%, rgba(11,12,16,0.38) 100%);
+    }
+    .s8-content {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      padding: 96px 116px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .s8-title {
+      font-size: 190px;
+      line-height: 0.92;
+      font-weight: 800;
+      letter-spacing: -0.05em;
+    }
+    .s8-links {
+      margin-top: 44px;
+      display: flex;
+      align-items: center;
+      gap: 44px;
+      font-size: 28px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+    .s8-links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      color: #FFFFFF;
+      text-decoration: none;
+    }
+    .s8-links img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+    }
+    .s8-links img.inv {
+      filter: brightness(0) invert(1);
+    }
+    .s8-q {
+      position: absolute;
+      top: 96px;
+      right: 116px;
+      z-index: 2;
+      width: 620px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .s8-q-pill {
+      padding: 20px 28px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 24px;
+      font-weight: 600;
+      color: #F5F5F7;
+    }
+    .s8-q-pill b {
+      color: var(--gold);
+      margin-right: 10px;
+    }
+
+    @page { size: 1920px 1080px; margin: 0; }
+    @media print {
+      html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+      .viewport { width: auto; height: auto; overflow: visible; }
+      .deck { position: static; transform: none !important; width: 1920px; height: auto; }
+      .track { display: block; transform: none !important; }
+      .slide { page-break-after: always; break-after: page; }
+      [data-reveal] { opacity: 1 !important; transform: none !important; animation: none !important; }
+      .rail { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="viewport">
+    <div class="deck" id="deck" aria-roledescription="carousel" aria-label="Tan Chee Keat — Etiqa AI Engineering Loop Framework">
+      <div class="track" id="track">
+
+        <!-- ============ 01 · COVER ============ -->
+        <section class="slide s1" aria-label="Slide 1: Tan Chee Keat — Etiqa AI Engineering Loop Framework">
+          <img class="s1-bg" src="assets/um-campus-aerial.jpg" alt="" />
+          <div class="s1-vignette"></div>
+          <div class="s1-slash" data-reveal="right" style="--i:1"></div>
+
+          <div class="s1-cutout-wrap">
+            <img class="s1-cutout" id="heroCutout" src="assets/cheekeat-cutout.png" alt="Tan Chee Keat portrait cutout" data-reveal="cutout" style="--i:2" />
+          </div>
+
+          <div class="s1-content">
+            <div class="brand-lockup" data-reveal style="--i:0">
+              <img class="eq" src="assets/logos/etiqa-logo.png" alt="Etiqa" />
+            </div>
+
+            <div>
+              <h1 class="s1-name" data-reveal style="--i:1">Tan Chee<span class="grad-text">Keat</span></h1>
+              <p class="s1-role" data-reveal style="--i:3">AI Engineering Loop Framework</p>
+            </div>
+
+            <div class="s1-chips" data-reveal style="--i:4">
+              <span class="um-chip"><img src="assets/logos/um-official.png" alt="University of Malaya" />CS (AI) · 3.95</span>
+              <span>GDGoC AI/ML Lead</span>
+              <span>Ex-Xenber AI Intern</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 02 · JITRA -> UM ============ -->
+        <section class="slide" aria-label="Slide 2: From Jitra, Kedah to University of Malaya">
+          <p class="kicker" data-reveal style="--i:0">My Story</p>
+          <h2 class="headline" data-reveal style="--i:1">Small town. <span class="grad-text">Zero limits.</span></h2>
+
+          <div class="s2-grid">
+            <div class="s2-map-stage" data-reveal="pop" style="--i:2">
+              <img class="map blend-white" src="assets/map-kedah-kl-3d.jpg" alt="3D map from Jitra, Kedah to Kuala Lumpur" />
+              <div class="map-pin-tag kedah" data-reveal="pop" style="--i:4">Jitra, Kedah<small>Where I started</small></div>
+              <div class="map-pin-tag kl" data-reveal="pop" style="--i:6">UM · Kuala Lumpur<small>AI · Hackathons · Etiqa</small></div>
+            </div>
+
+            <div class="s2-steps">
+              <div class="s2-card" data-reveal="right" style="--i:3">
+                <div class="s2-card-left">
+                  <h3>Jitra, Kedah</h3>
+                  <p>Always pushed past the zone.</p>
+                </div>
+                <div class="s2-card-val grad-text">#1</div>
+              </div>
+
+              <div class="s2-card" data-reveal="right" style="--i:4">
+                <div class="s2-card-left">
+                  <h3>Matriculation</h3>
+                  <p>Entered UM via UPU.</p>
+                </div>
+                <div class="s2-card-val tnum" data-count="4.0" data-decimals="1">4.0</div>
+              </div>
+
+              <div class="s2-card highlight" data-reveal="right" style="--i:5">
+                <div class="s2-card-left">
+                  <h3>University of Malaya</h3>
+                  <p>Didn't sit back. Kept shipping.</p>
+                </div>
+                <img class="s2-card-logo" src="assets/logos/um-official.png" alt="UM" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 03 · 11 AWARDS ACROSS DOMAINS ============ -->
+        <section class="slide" aria-label="Slide 3: 11 hackathon and datathon awards">
+          <p class="kicker" data-reveal style="--i:0">2026 Track Record</p>
+
+          <div class="s3-grid">
+            <div class="s3-hero">
+              <img class="s3-trophy blend-white" src="assets/trophy-3d.jpg" alt="3D gold trophy" data-reveal="pop" style="--i:2" />
+              <div class="s3-num grad-text tnum" data-reveal="pop" style="--i:1" data-count="11" data-decimals="0">11</div>
+              <div class="s3-sub" data-reveal style="--i:2">hackathon &amp; datathon<br />awards in 2026.</div>
+
+              <div class="s3-chips" data-reveal style="--i:3">
+                <span class="pill-stat dark">3× Champion</span>
+                <span class="pill-stat">4× 1st Runner Up</span>
+              </div>
+
+              <div class="logo-strip" data-reveal style="--i:4">
+                <span>Domains</span>
+                <img src="assets/logos/google.svg" alt="Google KitaHack" title="Google KitaHack" />
+                <img src="assets/logos/umpsa.png" alt="UMPSA" title="UMPSA" />
+                <img src="assets/logos/gemini.svg" alt="Gemini" title="AI & RAG" />
+                <img src="assets/logos/opencv.svg" alt="OpenCV" title="Computer Vision" />
+                <img src="assets/logos/zod.svg" alt="Zod" title="AI Agents" />
+              </div>
+            </div>
+
+            <div class="s3-photos">
+              <figure class="photo-tile contain" data-reveal="pop" style="--i:2">
+                <img src="assets/rewatt-live.jpg" alt="Rewatt live CV detection app" style="padding: 8px;" />
+                <figcaption class="photo-pill">reWatt App <small>Champion</small></figcaption>
+              </figure>
+              <figure class="photo-tile contain" data-reveal="pop" style="--i:3">
+                <img src="assets/hardware-prototype.jpg" alt="reWatt custom 3D-printed hardware module" />
+                <figcaption class="photo-pill">reWatt Module <small>Champion</small></figcaption>
+              </figure>
+              <figure class="photo-tile" data-reveal="pop" style="--i:4">
+                <img src="assets/devfest-stage.jpg" alt="Speaking at GDGoC UM Workshop" style="object-position: center 18%;" />
+                <figcaption class="photo-pill">GDGoC UM <small>Speaker</small></figcaption>
+              </figure>
+              <figure class="photo-tile contain" data-reveal="pop" style="--i:5">
+                <img src="assets/isuara-curves.png" alt="iSuara ML accuracy curve" />
+                <figcaption class="photo-pill">iSuara <small>KitaHack</small></figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 04 · AWARD PHOTOS ============ -->
+        <section class="slide" aria-label="Slide 4: Award photos from five 2026 events">
+          <p class="kicker" data-reveal style="--i:0">2026 Award Photos</p>
+          <h2 class="headline" data-reveal style="--i:1">Built. Pitched. <span class="grad-text">Won.</span></h2>
+
+          <div class="aw-rows">
+            <div class="aw-row top">
+              <figure class="photo-tile" style="aspect-ratio: 1400 / 1050; --i:2" data-reveal="pop">
+                <img src="assets/awards/technothon.jpg" alt="Team on stage with the UM Technothon champion cheque for RM 2,000" />
+                <figcaption class="photo-pill">UM Technothon <small>Champion</small></figcaption>
+              </figure>
+              <figure class="photo-tile" style="aspect-ratio: 920 / 830; --i:3" data-reveal="pop">
+                <img src="assets/awards/simedarby.jpg" alt="Team Sudo rm-rf on stage with the Sime Darby Property 1st Runner-Up cheque for RM 3,000" />
+                <figcaption class="photo-pill">Sime Darby Property <small>1st Runner Up</small></figcaption>
+              </figure>
+              <figure class="photo-tile" style="aspect-ratio: 1309 / 1400; --i:4" data-reveal="pop">
+                <img src="assets/awards/kitahack.jpg" alt="Team pointing at the KitaHack 1st Runner Up cheque for RM 2,000" />
+                <figcaption class="photo-pill">KitaHack <small>1st Runner Up</small></figcaption>
+              </figure>
+            </div>
+            <div class="aw-row low">
+              <figure class="photo-tile" style="aspect-ratio: 1280 / 956; --i:5" data-reveal="pop">
+                <img src="assets/awards/umsprouts.jpg" alt="Three team members with the UMSprouts 6.0 consolation prize board" />
+                <figcaption class="photo-pill">UMSprouts <small>Consolation</small></figcaption>
+              </figure>
+              <figure class="photo-tile" style="aspect-ratio: 1280 / 720; --i:6" data-reveal="pop">
+                <img src="assets/awards/makerxpreneur.jpg" alt="Engraved MakerXpreneur 2026 1st Runner Up plaque for RM 800" />
+                <figcaption class="photo-pill">MakerXpreneur <small>1st Runner Up</small></figcaption>
+              </figure>
+              <div class="aw-total" data-reveal="right" style="--i:7">
+                <div class="val grad-text tnum">RM 8,300</div>
+                <p>won with my teams at these five events</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 05 · MEASURED ML (iSuara + YOLO) ============ -->
+        <section class="slide" aria-label="Slide 5: Measured ML performance">
+          <p class="kicker" data-reveal style="--i:0">Engineering Depth</p>
+          <h2 class="headline" data-reveal style="--i:1">Measured, <span class="grad-text">not guessed.</span></h2>
+
+          <div class="s4-grid">
+            <div class="s4-metrics">
+              <div class="big-metric" data-reveal="left" style="--i:2">
+                <div class="val grad-text tnum"><span data-count="94.93" data-decimals="2">94.93</span>%</div>
+                <div class="lbl">iSuara BiLSTM accuracy</div>
+              </div>
+              <div class="big-metric" data-reveal="left" style="--i:3">
+                <div class="val tnum"><span data-count="28" data-decimals="0">28</span>ms</div>
+                <div class="lbl">On-device latency</div>
+              </div>
+              <div class="s4-badge-row" data-reveal style="--i:4">
+                <img src="assets/logos/google.svg" alt="Google" />
+                <img src="assets/logos/kotlin.png" alt="Kotlin" />
+                <img src="assets/logos/android.png" alt="Android" />
+                <img src="assets/logos/onnx.png" alt="On-device ML" />
+                <span>KitaHack 1st RU</span>
+              </div>
+            </div>
+
+            <div class="s4-visuals">
+              <div class="v-top" data-reveal="right" style="--i:2">
+                <img src="assets/isuara-curves.png" alt="iSuara training accuracy and loss curves" />
+              </div>
+              <div class="v-bot" data-reveal="right" style="--i:3">
+                <img src="assets/yolo-hall-clean.jpg" alt="Live YOLO detection inside a UM lecture hall" />
+                <span class="photo-pill">50 detected <small>UM Lecture Hall</small></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 06 · XENKYC @ XENBER ============ -->
+        <section class="slide dark" aria-label="Slide 6: XenKYC Internship at Xenber">
+          <div class="s5-head">
+            <div>
+              <p class="kicker" data-reveal style="--i:0">KitaHack → Internship · Xenber Sdn. Bhd.</p>
+              <h2 class="headline" data-reveal style="--i:1">Built <span class="grad-text">XenKYC</span> end-to-end.</h2>
+            </div>
+            <div class="s5-xenlogo" data-reveal="pop" style="--i:2">
+              <img src="assets/logos/xenkyc.png" alt="XenKYC" />
+            </div>
+          </div>
+
+          <div class="s5-stages">
+            <div class="stage-card" data-reveal="pop" style="--i:2">
+              <div class="stage-num">01</div>
+              <div class="stage-logos">
+                <img src="assets/logos/swift.svg" alt="Swift iOS" />
+                <img src="assets/logos/kotlin.png" alt="Kotlin Android" />
+                <img src="assets/logos/docker.svg" alt="Deploy" />
+              </div>
+              <h3>iOS &amp; Android</h3>
+              <p>Capture + deploy</p>
+            </div>
+
+            <div class="stage-card" data-reveal="pop" style="--i:3">
+              <div class="stage-num">02</div>
+              <div class="stage-logos">
+                <img src="assets/logos/opencv.svg" alt="OpenCV" />
+                <img src="assets/logos/yolo.svg" alt="YOLO" />
+              </div>
+              <h3>CV &amp; Tamper</h3>
+              <p>Glare · blur · SAM</p>
+            </div>
+
+            <div class="stage-card" data-reveal="pop" style="--i:4">
+              <div class="stage-num">03</div>
+              <div class="stage-logos">
+                <img src="assets/logos/google.svg" alt="Google ML Kit" />
+                <span class="logo-plate"><img src="assets/logos/aws-orig2.svg" alt="AWS Rekognition" /></span>
+              </div>
+              <h3>OCR &amp; Liveness</h3>
+              <p>ML Kit + PaddleOCR + Rekognition</p>
+            </div>
+
+            <div class="stage-card" data-reveal="pop" style="--i:5">
+              <div class="stage-num">04</div>
+              <div class="stage-logos">
+                <img src="assets/logos/gemini.svg" alt="Google Gemini" />
+                <img src="assets/logos/python.svg" alt="Python" />
+              </div>
+              <h3>AI Validate</h3>
+              <p>Gemini entity check</p>
+            </div>
+          </div>
+
+          <div class="s5-lower">
+            <div data-reveal="left" style="--i:4">
+              <p class="s5-callout">Same DNA as Etiqa's <span class="grad-text">eKYC</span> &amp; <span class="grad-text">E-CLEVA</span> claims vision.</p>
+              <p class="s5-subtag">Jul – Oct 2026 · Software Engineer &amp; AI Intern</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 07 · AI ENGINEERING LOOP FRAMEWORK ============ -->
+        <section class="slide" aria-label="Slide 7: AI Engineering Loop Framework">
+          <p class="kicker" data-reveal style="--i:0">Role Alignment</p>
+          <h2 class="headline" data-reveal style="--i:1">AI loops you can <span class="grad-text">trust.</span></h2>
+
+          <div class="s6-stage">
+            <div class="s6-center" data-reveal="pop" style="--i:2">
+              <img class="blend-white" src="assets/loop-shield-3d.jpg" alt="3D golden feedback loop around security shield" />
+            </div>
+
+            <div class="loop-pill lp-1" data-reveal style="--i:3"><b>01</b> Observe</div>
+            <div class="loop-pill lp-2" data-reveal="right" style="--i:4"><b>02</b> Decide</div>
+            <div class="loop-pill lp-3" data-reveal="right" style="--i:5"><b>03</b> Act</div>
+            <div class="loop-pill gold lp-4" data-reveal="left" style="--i:6"><b>04</b> Verify</div>
+            <div class="loop-pill dark lp-5" data-reveal="left" style="--i:7"><b>05</b> Review</div>
+          </div>
+
+          <div class="s6-proof">
+            <div class="proof-tile" data-reveal style="--i:5">
+              <img src="assets/logos/zod.svg" alt="Zod" />
+              <div>
+                <h4>Agent Beaver Clever</h4>
+                <span>Zod schema gate</span>
+              </div>
+            </div>
+            <div class="proof-tile" data-reveal style="--i:6">
+              <img src="assets/logos/gemini.svg" alt="Gemini" />
+              <div>
+                <h4>Ezbill · MyInvois</h4>
+                <span>RAG compliance check</span>
+              </div>
+            </div>
+            <div class="proof-tile" data-reveal style="--i:7">
+              <img src="assets/logos/gdg.png" alt="GDGoC" />
+              <div>
+                <h4>GDGoC UM Workshops</h4>
+                <span>ADK human approval</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 08 · READY FOR ETIQA ============ -->
+        <section class="slide" aria-label="Slide 8: Ready to ship at Etiqa">
+          <div class="s7-top">
+            <div>
+              <p class="kicker" data-reveal style="--i:0">Why Me</p>
+              <h2 class="headline" data-reveal style="--i:1">Ready for <span class="grad-text">Etiqa.</span></h2>
+            </div>
+            <div class="s7-brands" data-reveal="pop" style="--i:2">
+              <img class="eq" src="assets/logos/etiqa-logo.png" alt="Etiqa" />
+            </div>
+          </div>
+
+          <div class="s7-pillars">
+            <div class="pillar" data-reveal="pop" style="--i:2">
+              <div class="big">Full-<br />stack</div>
+              <div class="desc">AI · Web · iOS · Android</div>
+            </div>
+            <div class="pillar gold" data-reveal="pop" style="--i:3">
+              <div class="big">Verified<br />loops</div>
+              <div class="desc">Schemas · Evals · HITL</div>
+            </div>
+            <div class="pillar dark" data-reveal="pop" style="--i:4">
+              <div class="big grad-text">Fast<br />learner</div>
+              <div class="desc">Jitra → UM → 11 wins</div>
+            </div>
+          </div>
+
+          <div class="stack-bar" data-reveal style="--i:5">
+            <img src="assets/logos/python.svg" alt="Python" title="Python" />
+            <img src="assets/logos/kotlin.png" alt="Kotlin" title="Kotlin" />
+            <img src="assets/logos/swift.svg" alt="Swift" title="Swift" />
+            <img src="assets/logos/react.svg" alt="React" title="React" />
+            <img src="assets/logos/nodejs.svg" alt="Node.js" title="Node.js" />
+            <img src="assets/logos/fastapi.svg" alt="FastAPI" title="FastAPI" />
+            <img src="assets/logos/opencv.svg" alt="OpenCV" title="OpenCV" />
+            <img src="assets/logos/yolo.svg" alt="YOLO" title="YOLO" />
+            <img src="assets/logos/gemini.svg" alt="Gemini" title="Gemini" />
+            <img src="assets/logos/zod.svg" alt="Zod" title="Zod" />
+            <img src="assets/logos/aws-orig2.svg" alt="AWS" title="AWS" />
+            <img src="assets/logos/firebase.png" alt="Firebase" title="Firebase" />
+            <img src="assets/logos/docker.svg" alt="Docker" title="Docker" />
+            <img src="assets/logos/git.png" alt="Git" title="Git" />
+          </div>
+        </section>
+
+        <!-- ============ 09 · THANK YOU ============ -->
+        <section class="slide s8" aria-label="Slide 9: Thank you">
+          <img class="s8-bg" src="assets/um-campus-aerial.jpg" alt="" />
+          <div class="s8-grad"></div>
+
+          <div class="s8-content">
+            <h1 class="s8-title" data-reveal style="--i:1"><span class="grad-text">Thank you</span></h1>
+            <div class="s8-links" data-reveal style="--i:2">
+              <a href="https://github.com/Chee613" target="_blank" rel="noopener">
+                <img class="inv" src="assets/logos/github.svg" alt="" />github.com/Chee613
+              </a>
+              <a href="https://www.linkedin.com/in/cheekeat" target="_blank" rel="noopener">
+                <img src="assets/logos/linkedin.svg" alt="" />linkedin.com/in/cheekeat
+              </a>
+              <a href="mailto:tankeat0613@gmail.com">tankeat0613@gmail.com</a>
+            </div>
+          </div>
+        </section>
+
+      </div>
+      <div class="rail"><div class="rail-fill" id="railFill"></div></div>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const deck = document.getElementById('deck');
+      const track = document.getElementById('track');
+      const slides = [...track.querySelectorAll('.slide')];
+      const railFill = document.getElementById('railFill');
+      const heroCutout = document.getElementById('heroCutout');
+      const n = slides.length;
+      const W = 1920, H = 1080;
+
+      root.classList.add('js');
+      const staticMode = new URLSearchParams(window.location.search).has('static');
+      if (staticMode) root.classList.add('no-anim');
+
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+      /* 1. Fit 1920x1080 stage cleanly */
+      function fit() {
+        const s = Math.min(window.innerWidth / W, window.innerHeight / H);
+        deck.style.setProperty('--scale', s.toFixed(4));
+      }
+      fit();
+      window.addEventListener('resize', fit);
+
+      /* 2. Apple-style critically damped spring track (same feel as reWatt-deck) */
+      const tx = { x: 0, v: 0, target: 0, k: 0, c: 0 };
+      const response = 0.48, damping = 0.92;
+      tx.k = Math.pow((2 * Math.PI) / response, 2);
+      tx.c = (4 * Math.PI * damping) / response;
+
+      let idx = 0;
+      let raf = 0;
+      let last = 0;
+
+      function stepTrack(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        let left = dt;
+        while (left > 0) {
+          const h = Math.min(1 / 240, left);
+          const a = -tx.k * (tx.x - tx.target) - tx.c * tx.v;
+          tx.v += a * h;
+          tx.x += tx.v * h;
+          left -= h;
+        }
+        track.style.transform = `translate3d(${tx.x.toFixed(2)}px, 0, 0)`;
+        if (Math.abs(tx.x - tx.target) < 0.25 && Math.abs(tx.v) < 0.5) {
+          tx.x = tx.target;
+          tx.v = 0;
+          track.style.transform = `translate3d(${tx.target}px, 0, 0)`;
+          raf = 0;
+          slides.forEach((s, i) => { if (i !== idx) s.classList.remove('is-playing'); });
+        } else {
+          raf = requestAnimationFrame(stepTrack);
+        }
+      }
+
+      /* 3. Smooth count-up animation */
+      function countUp(slide) {
+        slide.querySelectorAll('[data-count]').forEach((el) => {
+          const target = parseFloat(el.dataset.count);
+          const dec = parseInt(el.dataset.decimals || '0', 10);
+          if (staticMode) { el.textContent = target.toFixed(dec); return; }
+          const dur = 1100;
+          const start = performance.now();
+          function tick(now) {
+            const p = clamp((now - start) / dur, 0, 1);
+            const eased = 1 - Math.pow(1 - p, 4);
+            el.textContent = (target * eased).toFixed(dec);
+            if (p < 1 && slide.classList.contains('is-playing')) requestAnimationFrame(tick);
+            else el.textContent = target.toFixed(dec);
+          }
+          requestAnimationFrame(tick);
+        });
+      }
+
+      function play(slide, restart = false) {
+        if (restart) slide.classList.remove('is-playing');
+        void slide.offsetWidth;
+        slide.classList.add('is-playing');
+        countUp(slide);
+      }
+
+      function go(next, instant = false) {
+        idx = clamp(next, 0, n - 1);
+        tx.target = -idx * W;
+        railFill.style.width = `${((idx + 1) / n) * 100}%`;
+        history.replaceState(null, '', `#${idx + 1}`);
+
+        if (instant) {
+          tx.x = tx.target;
+          tx.v = 0;
+          track.style.transform = `translate3d(${tx.target}px, 0, 0)`;
+          slides.forEach((s, i) => s.classList.toggle('is-playing', i === idx));
+          countUp(slides[idx]);
+          return;
+        }
+        play(slides[idx], true);
+        if (!raf) {
+          last = performance.now();
+          raf = requestAnimationFrame(stepTrack);
+        }
+      }
+
+      /* 4. Subtle mouse-move parallax on hero portrait cutout */
+      const px = { x: 0, y: 0, tx: 0, ty: 0 };
+      window.addEventListener('pointermove', (e) => {
+        if (idx !== 0 || !heroCutout) return;
+        px.tx = ((e.clientX / window.innerWidth) - 0.5) * -26;
+        px.ty = ((e.clientY / window.innerHeight) - 0.5) * -14;
+      });
+      function parallaxLoop() {
+        px.x += (px.tx - px.x) * 0.08;
+        px.y += (px.ty - px.y) * 0.08;
+        if (heroCutout && idx === 0 && slides[0].classList.contains('is-playing')) {
+          heroCutout.style.transform = `translate3d(${px.x.toFixed(1)}px, ${px.y.toFixed(1)}px, 0)`;
+        }
+        requestAnimationFrame(parallaxLoop);
+      }
+      requestAnimationFrame(parallaxLoop);
+
+      /* 5. Pure keyboard-only navigation (zero visible buttons!) */
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+          e.preventDefault(); go(idx + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault(); go(idx - 1);
+        } else if (e.key === 'Home') {
+          e.preventDefault(); go(0);
+        } else if (e.key === 'End') {
+          e.preventDefault(); go(n - 1);
+        } else if (e.key.toLowerCase() === 'r') {
+          play(slides[idx], true);
+        } else if (e.key.toLowerCase() === 'f') {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+          else document.exitFullscreen?.();
+        }
+      });
+
+      /* Optional touch/trackpad drag */
+      let startX = null;
+      deck.addEventListener('pointerdown', (e) => { startX = e.clientX; });
+      deck.addEventListener('pointerup', (e) => {
+        if (startX === null) return;
+        const dx = e.clientX - startX;
+        startX = null;
+        if (dx < -60) go(idx + 1);
+        else if (dx > 60) go(idx - 1);
+      });
+
+      const hash = parseInt(window.location.hash.replace('#', ''), 10);
+      go(Number.isFinite(hash) ? hash - 1 : 0, true);
+    })();
+  </script>
+</body>
+</html>
